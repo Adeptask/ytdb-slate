@@ -13,6 +13,44 @@ with `persist:true`. That explicit fixture keeps the compatibility restore under
 test. Worker sessions use a read-only settings snapshot, so even the explicit
 persisted control cannot reach the global file.
 
+The third main-session switch site is `extension/project-model-startup.ts`.
+It applies the private project model at session start without the global-settings
+guard. Unit tests cover the plain setters and startup order. A recorded
+interactive run covers this switch and the global settings file. The ladder
+does not exercise this site.
+
+Re-run the ladder after changes to the guard or any main-session switch site:
+failover, handoff adoption, or private project model application. Also re-run
+the ladder after changes to worker session opening or switching. Repeat the
+interactive check below after changes to private project model application
+or its startup order.
+
+## Private project model interactive check
+
+1. Set up a temporary home, agent directory and test project outside the
+   checkout. Set `HOME`, `PI_CODING_AGENT_DIR` and `PI_OFFLINE=1`. Use the pinned
+   Pi and an offline fixture that registers two models with fake credentials.
+   Set the first model as Pi's default in the isolated agent's `settings.json`.
+2. Use a real terminal or allocate a pseudo-terminal for the Pi process.
+   Launch Pi from the test project with `--no-extensions -e <checkout>` and
+   load the fixture with another `-e`. Do not pass `--model` or send a prompt.
+   Launch once and exit before taking the first settings fingerprint.
+   Pi can write `lastChangelogVersion` on this warm-up launch without a Slate switch.
+   Relaunch with no private entry. Record Pi's selected model and thinking level
+   at launch and after `/new`. Confirm that no application notice appears. Exit.
+3. In a separate setup session, select the second model with
+   `/model <provider/id>` and set a supported thinking level.
+   Run `/slate model save` and exit. Check that Pi's default is still the
+   first model. Relaunch with the control arguments. Record the application
+   notice and live model and thinking level at launch and after `/new`.
+   A launch without a differing saved entry proves nothing about the switch.
+4. Record the isolated agent's `settings.json` content hash, size and
+   modification time before and after each launch. Require all three to match
+   within each launch. If a tracing tool is available, trace file operations
+   in both launches. For example, use `strace -f -yy -e trace=%file,write,writev,pwrite64`
+   on Linux. Compare operations on the global settings file with the control.
+   Check for reads added by the switch and for any writes or file replacement.
+
 ## Unit-test process boundary
 
 `verification/run-tests.sh` runs two mandatory, disjoint processes from the
@@ -954,38 +992,38 @@ exact current production renders are:
 
 | fixture | paths | portable characters | lines |
 | --- | ---: | ---: | ---: |
-| shipped logical section | 0 | 4528 | 9 |
-| trusted shipped-default doctrine | 5 | 9336 | 72 |
+| shipped logical section | 0 | 4938 | 9 |
+| trusted shipped-default doctrine | 5 | 9746 | 72 |
 | untrusted doctrine | 4 | 2711 | 33 |
-| draft pull requests, shipped policy | 6 | 9406 | 73 |
-| capped workers, shipped policy | 5 | 10683 | 82 |
-| draft plus capped workers | 6 | 10753 | 83 |
-| deferred issues plus capped workers | 5 | 10757 | 83 |
-| routing recommendations plus capped workers | 5 | 10736 | 83 |
-| draft plus deferred issues and capped workers | 6 | 10827 | 84 |
-| draft plus routing recommendations and capped workers | 6 | 10802 | 84 |
-| deferred issues plus routing recommendations and capped workers | 5 | 10810 | 84 |
-| canonical maximal baseline with all workflow options | 6 | 10876 | 85 |
-| maximal baseline with an open change | 6 | 11074 | 86 |
-| maximal baseline with source and legacy root log | 6 | 11304 | 88 |
-| dogfood config and extension roster | 6 | 10001 | 84 |
+| draft pull requests, shipped policy | 6 | 9816 | 73 |
+| capped workers, shipped policy | 5 | 11093 | 82 |
+| draft plus capped workers | 6 | 11163 | 83 |
+| deferred issues plus capped workers | 5 | 11167 | 83 |
+| routing recommendations plus capped workers | 5 | 11146 | 83 |
+| draft plus deferred issues and capped workers | 6 | 11237 | 84 |
+| draft plus routing recommendations and capped workers | 6 | 11212 | 84 |
+| deferred issues plus routing recommendations and capped workers | 5 | 11220 | 84 |
+| canonical maximal baseline with all workflow options | 6 | 11286 | 85 |
+| maximal baseline with an open change | 6 | 11484 | 86 |
+| maximal baseline with source and legacy root log | 6 | 11714 | 88 |
+| dogfood config and extension roster | 6 | 10411 | 84 |
 | 19,400-character policy plus draft, source and legacy log | 6 | 26053 | 86 |
 | same policy plus draft and deferred issues, source and legacy log | 6 | 26127 | 87 |
 | same policy plus routing recommendations, source and legacy log | 5 | 26036 | 86 |
 | same policy plus deferred issues and routing recommendations, source and legacy log | 5 | 26110 | 87 |
 | same policy plus draft and routing recommendations, source and legacy log | 6 | 26102 | 87 |
 | same boundary composition plus deferred issues | 6 | 26176 | 88 |
-| valid shipped policy plus 88 capped tools, source and legacy log | 6 | 28978 | 171 |
+| valid shipped policy plus 88 capped tools, source and legacy log | 6 | 29388 | 171 |
 
 The capped worker baseline has two units and four tools. Each unit label has 128
 characters. Each tool name has 64 characters. Each description has 140
 characters. The dogfood fixture reads `.pi/slate.json` and represents its two
 configured extension units.
 
-The canonical 10,876-character baseline uses all four default logical models,
+The canonical 11,286-character baseline uses all four default logical models,
 all three workflow options, and the capped worker roster. With an open change,
-a direct source folder, and a legacy root log, it measures 11,304 characters.
-Its required five-percent value is 11,870. The 26,300 whole-doctrine ceiling
+a direct source folder, and a legacy root log, it measures 11,714 characters.
+Its required five-percent value is 12,300. The 26,300 whole-doctrine ceiling
 keeps that reserve. The exact fixtures cover all eight workflow-option
 combinations.
 
@@ -1006,7 +1044,7 @@ not reserve-bearing canonical baselines.
 
 The over-cap counterfactual keeps the shipped logical policy valid and adds 88
 supported capped worker tools. With an open change, source, and legacy log, its
-28,978 portable characters exceed the ceiling by 2,678 characters.
+29,388 portable characters exceed the ceiling by 3,088 characters.
 This transformed fixture replaces the retired six-copy physical model-row shape.
 It does not assume an old per-row or per-tool increment. Removing the whole-
 doctrine comparison makes the counterfactual pass and therefore breaks the
@@ -1021,9 +1059,9 @@ Check the phase-row table with `test/workflow-context-budget.test.ts`.
 The logical limits remain 19,400 characters and 105 lines. The all-tail limit
 remains 24,600 characters. The whole-doctrine ceiling is 26,300 characters.
 
-The shipped model policy section has a separate limit of 4,755 portable
-characters and 9 lines. The character limit is the measured 4,528 characters
-plus five percent reserve, rounded up. The line limit has no reserve.
+The shipped model policy section has a limit of 5,185 portable characters and
+9 lines. The approval date is 2026-11-25. The character limit adds five percent
+to the measured 4,938 characters and rounds up. The line limit has no reserve.
 A fifth default model needs a new user approval. A higher limit requires a new user
 approval.
 
@@ -1044,10 +1082,11 @@ coverage, literal-limit enforcement, mutation controls, and publication equality
 `verification/workflow-context-map.mjs` holds the reviewed read assignments and
 literal limits for 36 rows. The user approved the limits for the other 35 rows
 on 2026-10-16. Each of those byte limits is ceil(baseline bytes * 1.05).
-The user approved the two limits for Research, publishing off, ordinary plan
-on 2026-11-12. These limits are 76,835 and 145,471 bytes.
-They equal the limits approved on 2026-10-16 plus 979 bytes of approved
-shipped model policy growth. They carry no five percent reserve.
+The approved limits for Research with publishing off and an ordinary plan
+are 77,245 required bytes and 145,881 conditional-maximum bytes.
+The approval date is 2026-11-25. Each limit uses its 2026-11-12 approved value
+plus 410 bytes of approved shipped model policy growth.
+Neither limit includes a five percent reserve.
 A higher limit requires a new user approval.
 Publishing-disabled delivery uses accepted local branch history. Its checks cover
 marker completion, branch preservation, local verification and resume, private
